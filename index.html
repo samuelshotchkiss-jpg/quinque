@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="la">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quīnque</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one screen, a column -- header, the board as an inscribed panel, the keyboard below. */
+:root {
+  --bg: #eef0ec;            /* limestone */
+  --panel: #f9faf7;
+  --ink: #1c2220;
+  --muted: #5f6964;
+  --rule: #c9cfc9;
+  --tile-edge: #b3bbb5;
+  --key: #d7dcd6;
+  --accent: #5a2d6b;        /* Tyrian purple: the header and the focus ring */
+  --correct: #3d8a58;
+  --present: #c39b22;
+  --absent: #79817c;
+  --wrong: #b3261e;         /* a row that is not Latin at all */
+  --wrong-bg: #fbe9e7;
+  --on-color: #ffffff;
+  --display: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141816; --panel: #1b201e; --ink: #e8ece8; --muted: #9aa59f; --rule: #333b37;
+    --tile-edge: #46504b; --key: #3a423e; --accent: #c79ad6; --correct: #4f9a68; --present: #b8921f;
+    --absent: #4a524e; --on-color: #ffffff; --wrong: #f2867c; --wrong-bg: #3a201e; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141816; --panel: #1b201e; --ink: #e8ece8; --muted: #9aa59f; --rule: #333b37;
+  --tile-edge: #46504b; --key: #3a423e; --accent: #c79ad6; --correct: #4f9a68; --present: #b8921f;
+  --absent: #4a524e; --on-color: #ffffff; --wrong: #f2867c; --wrong-bg: #3a201e; color-scheme: dark;
+}
+html.contrast { --correct: #e0702a; --present: #3d8fd1; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px;
+  display: flex; flex-direction: column; align-items: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 max(8px, env(safe-area-inset-bottom, 0px));
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+header {
+  width: 100%; max-width: 520px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding-block: 10px 8px; border-bottom: 1px solid var(--rule);
+}
+.brand { grid-column: 2; text-align: center; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 1.9rem; letter-spacing: 0.14em; margin: 0; line-height: 1; }
+.sub { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em; margin-top: 4px; }
+.sub b { color: var(--accent); font-weight: 600; }
+.tools { display: flex; gap: 4px; }
+.tools.right { justify-content: flex-end; }
+.icon { background: none; border: 0; padding: 6px; border-radius: 8px; cursor: pointer; color: var(--ink); display: grid; place-items: center; }
+.icon:hover { background: var(--key); }
+
+.modes { display: flex; gap: 6px; margin-top: 10px; }
+.modes button, #next {
+  border: 1px solid var(--rule); background: var(--panel); border-radius: 999px; padding: 5px 14px; cursor: pointer; font-size: 0.85rem;
+}
+.modes button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 0; gap: 10px; padding-block: 8px; }
+#board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; width: min(330px, 100%, 52vh); aspect-ratio: 5 / 6; }
+.row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.tile {
+  border: 2px solid var(--tile-edge); background: var(--panel); display: grid; place-items: center;
+  font-family: var(--display); font-weight: 700; font-size: clamp(1.3rem, 5.2vh, 2rem); text-transform: uppercase;
+  user-select: none; border-radius: 2px;
+}
+.tile.filled { border-color: var(--muted); }
+.tile.correct, .tile.present, .tile.absent { color: var(--on-color); border-color: transparent; }
+.tile.correct { background: var(--correct); }
+.tile.present { background: var(--present); }
+.tile.absent { background: var(--absent); }
+.row.not-latin .tile { border-color: var(--wrong); background: var(--wrong-bg); color: var(--wrong); }
+.tile.flip { animation: flip 0.5s ease both; }
+.tile.pop { animation: pop 0.1s ease; }
+.row.shake { animation: shake 0.4s; }
+@keyframes flip { 0% { transform: rotateX(0); filter: brightness(1); } 49% { transform: rotateX(90deg); } 50% { background: var(--panel); color: var(--ink); } 100% { transform: rotateX(0); } }
+@keyframes pop { 50% { transform: scale(1.08); } }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .tile.flip, .tile.pop, .row.shake { animation: none; } }
+
+.under { display: flex; gap: 8px; align-items: center; min-height: 32px; flex-wrap: wrap; justify-content: center; }
+
+#keys { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
+.krow { display: flex; gap: 5px; justify-content: center; }
+.key {
+  flex: 1 1 0; min-width: 0; height: 52px; border: 0; border-radius: 5px; background: var(--key); cursor: pointer;
+  font-weight: 600; font-size: 0.95rem; display: grid; place-items: center; touch-action: manipulation;
+}
+.key.wide { flex: 1.5 1 0; font-size: 0.78rem; }
+.key.off { opacity: 0.3; cursor: not-allowed; }
+.key.correct, .key.present, .key.absent { color: var(--on-color); }
+.key.correct { background: var(--correct); } .key.present { background: var(--present); } .key.absent { background: var(--absent); }
+.krow:nth-child(2) { padding-inline: 4%; }
+
+#toast {
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 72px); left: 50%; transform: translateX(-50%);
+  background: var(--ink); color: var(--bg); padding: 9px 14px; border-radius: 6px; font-weight: 500; font-size: 0.9rem;
+  width: max-content; max-width: min(400px, calc(100vw - 32px)); text-align: center; z-index: 20;
+}
+
+dialog {
+  border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink);
+  width: min(440px, calc(100% - 32px)); max-height: calc(100% - 48px); padding: 22px 22px 18px; overflow: auto;
+}
+dialog::backdrop { background: rgb(10 14 12 / 0.45); }
+dialog h2 { font-family: var(--display); font-weight: 700; letter-spacing: 0.08em; margin: 0 0 10px; font-size: 1.35rem; text-wrap: balance; }
+dialog p { line-height: 1.5; margin: 0 0 10px; }
+.close { position: absolute; top: 10px; right: 10px; }
+.demo { display: flex; gap: 4px; margin: 6px 0 4px; }
+.demo .tile { width: 36px; height: 36px; font-size: 1.1rem; }
+.small { font-size: 0.85rem; color: var(--muted); }
+
+#reveal-form { font-family: var(--display); font-weight: 700; font-size: 2.3rem; letter-spacing: 0.06em; margin: 2px 0 4px; }
+#reveal-hw { font-style: italic; color: var(--muted); margin: 0; }
+#reveal-gloss { font-size: 1.1rem; font-weight: 600; margin: 4px 0 10px; }
+.lab { font-weight: 500; }
+.line { margin: 10px 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--bg); font-size: 1.02rem; line-height: 1.5; }
+.line strong { color: var(--accent); }
+.line cite { display: block; font-style: normal; font-size: 0.8rem; color: var(--muted); margin-top: 4px; letter-spacing: 0.03em; }
+.note, .cite { font-size: 0.85rem; color: var(--muted); }
+.actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.primary { background: var(--accent); color: var(--panel); border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 600; cursor: pointer; }
+.secondary { background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+#share-text { width: 100%; height: 7.5em; margin-top: 8px; font-family: ui-monospace, monospace; }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; margin: 8px 0 14px; }
+.stats b { display: block; font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+.stats span { font-size: 0.72rem; color: var(--muted); }
+.bar { display: flex; align-items: center; gap: 6px; margin: 3px 0; font-variant-numeric: tabular-nums; }
+.bar span { width: 1em; }
+.bar div { background: var(--absent); color: var(--on-color); text-align: right; padding: 1px 6px; border-radius: 2px; font-size: 0.85rem; }
+
+form .field { margin: 0 0 14px; }
+form label.top { display: block; font-weight: 600; margin-bottom: 6px; }
+select { width: 100%; padding: 7px; border-radius: 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); font: inherit; }
+.choice { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; cursor: pointer; }
+.choice small { display: block; color: var(--muted); }
+.check { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; }
+.empty { text-align: center; color: var(--muted); max-width: 40ch; }
+/* the Latin interface: a word this class does not know is underlined, its meaning on hover or tap */
+.gl { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: help; }
+.gl:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
+#tip { position: fixed; z-index: 60; max-width: min(280px, calc(100vw - 16px)); background: var(--ink); color: var(--bg);
+  padding: 6px 9px; border-radius: 6px; font: 500 0.85rem/1.35 var(--body); pointer-events: none; }
+/* the English, under a Latin line that matters */
+.en { display: block; font-style: italic; color: var(--muted); font-size: 0.88em; line-height: 1.4; margin-top: 2px; }
+#toast .en { color: inherit; opacity: 0.8; }
+button .en { display: none; }
+.guesses ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.guesses li { font-size: 0.9rem; line-height: 1.4; }
+.guesses i { color: var(--muted); }
+.new { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; margin-left: 2px; white-space: nowrap; }
+.row { cursor: default; }
+</style>
+</head>
+<body>
+<header>
+  <div class="tools">
+    <button class="icon" id="btn-help" type="button" aria-label="How to play" title="How to play">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8v.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.9" r="1.1" fill="currentColor"/></svg>
+    </button>
+  </div>
+  <div class="brand">
+    <h1>QVĪNQVE</h1>
+    <div class="sub"><b id="class-name">ECE Latin</b> · <span id="pool-name"></span></div>
+  </div>
+  <div class="tools right">
+    <button class="icon" id="btn-stats" type="button" aria-label="Statistics" title="Statistics">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </button>
+    <button class="icon" id="btn-settings" type="button" aria-label="Settings" title="Settings">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="modes" role="group" aria-label="Which word">
+  <button type="button" id="mode-daily" aria-pressed="true" data-ui="mode_daily">Verbum diēī</button>
+  <button type="button" id="mode-practice" aria-pressed="false" data-ui="mode_practice">Plūra verba</button>
+</div>
+
+<main>
+  <div id="board" role="grid" aria-label="Guesses"></div>
+  <div class="under">
+    <button type="button" id="next" hidden data-ui="next">Alterum verbum</button>
+  </div>
+</main>
+
+<div id="keys" aria-label="Keyboard"></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Every [data-ui] element is filled from ui_la.js (engine/wordle_ui.py, from ui_strings.json) when
+     the page starts and whenever the class changes, because the underlined words depend on the class.
+     The Latin written here is only what shows if ui_la.js is missing. -->
+<dialog id="help" aria-labelledby="help-h">
+  <button class="icon close" type="button" aria-label="Close">✕</button>
+  <h2 id="help-h" data-ui="help_title">Quid faciās?</h2>
+  <p data-ui="help_goal"></p>
+  <p data-ui="help_type"></p>
+  <div class="demo"><div class="tile correct">A</div><div class="tile">M</div><div class="tile">O</div><div class="tile">R</div><div class="tile">E</div></div>
+  <p class="small" data-ui="help_correct"></p>
+  <div class="demo"><div class="tile">V</div><div class="tile present">E</div><div class="tile">N</div><div class="tile">I</div><div class="tile">T</div></div>
+  <p class="small" data-ui="help_present"></p>
+  <div class="demo"><div class="tile">D</div><div class="tile">O</div><div class="tile">L</div><div class="tile absent">O</div><div class="tile">R</div></div>
+  <p class="small" data-ui="help_absent"></p>
+  <p data-ui="help_spelling"></p>
+  <p data-ui="help_guesses"></p>
+  <p data-ui="help_dictionary"></p>
+  <p data-ui="help_reveal"></p>
+  <p class="small" data-ui="help_modes"></p>
+</dialog>
+
+<dialog id="reveal" aria-labelledby="reveal-title">
+  <button class="icon close" type="button" aria-label="Close">✕</button>
+  <h2 id="reveal-title"></h2>
+  <p id="reveal-result" class="small"></p>
+  <div id="reveal-form"></div>
+  <p id="reveal-hw"></p>
+  <p id="reveal-gloss"></p>
+  <div id="reveal-extra"></div>
+  <div class="actions">
+    <button type="button" class="primary" id="share" data-ui="copy">Exscrībe</button>
+    <button type="button" class="secondary" id="reveal-next" hidden data-ui="next">Alterum verbum</button>
+  </div>
+  <textarea id="share-text" hidden readonly aria-label="Result to copy"></textarea>
+</dialog>
+
+<dialog id="stats" aria-labelledby="stats-h">
+  <button class="icon close" type="button" aria-label="Close">✕</button>
+  <h2 id="stats-h" data-ui="stats_title">Numerī</h2>
+  <p id="st-scope" class="small"></p>
+  <div class="stats">
+    <div><b id="st-played">0</b><span data-ui="stats_played">Diēs</span></div>
+    <div><b id="st-pct">0</b><span data-ui="stats_wins">Vīcistī %</span></div>
+    <div><b id="st-streak">0</b><span data-ui="stats_streak">Seriēs</span></div>
+    <div><b id="st-best">0</b><span data-ui="stats_best">Seriēs summa</span></div>
+  </div>
+  <p class="small"><b data-ui="stats_guesses">Quot verbīs</b></p>
+  <div id="st-dist"></div>
+  <p class="small" data-ui="stats_device"></p>
+</dialog>
+
+<dialog id="settings" aria-labelledby="settings-h">
+  <button class="icon close" type="button" aria-label="Close">✕</button>
+  <h2 id="settings-h" data-ui="settings_title">Optiōnēs</h2>
+  <form id="settings-form">
+    <div class="field">
+      <label class="top" for="set-class" data-ui="settings_class">Classis</label>
+      <select id="set-class"></select>
+    </div>
+    <div class="field">
+      <span class="top" style="display:block;font-weight:600;margin-bottom:6px" data-ui="settings_pool">Ubi verbum quaerimus</span>
+      <div id="set-pool" role="radiogroup"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="set-strict"><span><span data-ui="settings_strict"></span><br><small class="small" data-ui="settings_strict_help"></small></span></label>
+    <label class="check"><input type="checkbox" id="set-contrast"><span data-ui="settings_contrast">Colōrēs clāriōrēs</span></label>
+    <div class="actions"><button class="primary" type="submit" data-ui="save">Servā</button></div>
+  </form>
+</dialog>
+
+<!-- latin5.js: every five-letter form Morpheus knows, with Whitaker's meanings (engine/wordle_lexicon.py),
+     shared by every class. Then one file per class, from engine/export_wordle.py; a class with no file is absent. -->
+<script src="data/latin5.js" onerror="this.remove()"></script>
+<script src="data/ece-mythology.js"></script>
+<script src="data/latin-i.js" onerror="this.remove()"></script>
+<script src="data/latin-ii.js" onerror="this.remove()"></script>
+<script src="data/latin-iii.js" onerror="this.remove()"></script>
+<script src="list.js" onerror="this.remove()"></script>
+<script src="ui_la.js" onerror="this.remove()"></script>
+<script src="quinque.js"></script>
+</body>
+</html>

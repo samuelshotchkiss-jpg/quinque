@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Make a Quīnque game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* One column: what to paste, what it makes, the link. Same palette as the game. */
+:root {
+  --bg: #eef0ec; --panel: #f9faf7; --ink: #1c2220; --muted: #5f6964; --rule: #c9cfc9;
+  --accent: #5a2d6b; --correct: #3d8a58; --present: #c39b22; --wrong: #b3261e;
+  --display: "Cinzel", "Times New Roman", serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #141816; --panel: #1b201e; --ink: #e8ece8; --muted: #9aa59f; --rule: #333b37; --accent: #c79ad6; --wrong: #f2867c; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #141816; --panel: #1b201e; --ink: #e8ece8; --muted: #9aa59f; --rule: #333b37; --accent: #c79ad6; --wrong: #f2867c; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px; }
+main { max-width: 760px; margin: 0 auto; display: grid; gap: 18px; }
+h1 { font-family: var(--display); letter-spacing: 0.1em; margin: 0; font-size: 1.8rem; }
+h2 { font-size: 1.05rem; margin: 0 0 6px; }
+p { margin: 0 0 8px; max-width: 68ch; }
+.muted { color: var(--muted); }
+label { font-weight: 600; display: block; margin-bottom: 4px; }
+input[type=text], textarea { width: 100%; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; }
+textarea { min-height: 220px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9rem; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; }
+.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.nums div { border-left: 3px solid var(--accent); padding-left: 10px; }
+.nums b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.words { font-family: var(--display); font-weight: 700; letter-spacing: 0.04em; word-spacing: 0.4em; line-height: 1.9; overflow-wrap: anywhere; }
+.warn { color: var(--wrong); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+button, .button { font: 600 0.95rem var(--body); border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; background: var(--accent); color: var(--panel); text-decoration: none; }
+.secondary { background: none; color: var(--ink); border: 1px solid var(--rule); }
+#link { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+code { font-size: 0.9em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>QVĪNQVE</h1>
+    <p class="muted">Make a five-letter Latin word game from your own vocabulary list.</p>
+  </header>
+
+  <section class="card">
+    <h2>1. Paste your list</h2>
+    <p>One word per line: the Latin, then a tab (or <code> = </code>), then the English. A Quizlet
+      export works as it is. The Latin can be a dictionary entry (<code>amō, amāre, amāvī, amātum</code>)
+      or a single form your class learned (<code>puellam</code>).</p>
+    <label for="title">Title the students will see</label>
+    <input type="text" id="title" placeholder="Latin I, Unit 3" maxlength="40">
+    <p></p>
+    <label for="list">Your list</label>
+    <textarea id="list" spellcheck="false" placeholder="puella, puellae, f.&#9;girl&#10;amō, amāre, amāvī, amātum&#9;to love&#10;rēx, rēgis, m.&#9;king"></textarea>
+  </section>
+
+  <section class="card" id="result" aria-live="polite">
+    <h2>2. What your students get</h2>
+    <div id="summary" class="muted">Paste a list to see the words it makes.</div>
+  </section>
+
+  <section class="card">
+    <h2>3. Share it</h2>
+    <p>The link carries your list itself: nothing is stored anywhere, and anyone with the link plays
+      the same word of the day. A long list makes a long link; a link shortener tidies it.</p>
+    <input type="text" id="link" readonly aria-label="Link to your game">
+    <p></p>
+    <div class="row">
+      <button type="button" id="copy">Copy the link</button>
+      <a class="button secondary" id="play" href="index.html" target="_blank" rel="noopener">Play it</a>
+      <button type="button" class="secondary" id="download">Download as a class file</button>
+    </div>
+    <p class="muted" id="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>How the words are chosen</h2>
+    <p><b>Answers</b> are always words from your list. "Read so far" uses the five-letter forms written
+      on the list; "New forms too" adds every other five-letter form of those words that the game's
+      Latin dictionary knows.</p>
+    <p><b>Guesses</b> can be any Latin word. A word from your list counts at once; any other Latin word
+      counts on a second Enter, with its meaning. Letters that are not in the dictionary are refused.</p>
+    <p><b>The game's own words</b> are in Latin. A word that is not on your list is underlined, with
+      its meaning on hover or tap, so the longer your list, the fewer underlines.</p>
+    <p><b>Spelling.</b> If your list writes <code>virgō</code>, students type V and U as your texts
+      do. If it writes <code>uirgo</code>, V and U count as one letter.</p>
+  </section>
+</main>
+
+<script src="data/latin5.js"></script>
+<script src="list.js"></script>
+<script>
+(function () {
+  "use strict";
+  var LEX = window.QUINQUE_LEXICON, $ = function (id) { return document.getElementById(id); };
+  var current = { text: "", title: "", link: "", cls: null };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function base() { return location.href.replace(/make\.html.*$/, "index.html"); }
+
+  function refresh() {
+    var text = $("list").value, title = $("title").value.trim();
+    if (!text.trim()) { $("summary").textContent = "Paste a list to see the words it makes."; setLink(""); return; }
+    var rows = QuinqueList.parse(text), cls = QuinqueList.build(text, title, LEX);
+    var lines = text.split(/\r?\n/).filter(function (l) { return l.trim() && l.trim()[0] !== "#"; }).length;
+    var read = cls.answers.filter(function (a) { return a.t === "read"; });
+    var more = cls.answers.filter(function (a) { return a.t === "analogy"; });
+    function sample(xs) { return xs.slice(0, 40).map(function (a) { return esc((a.m || a.w).toUpperCase()); }).join(" ") + (xs.length > 40 ? " …" : ""); }
+    var html = '<div class="nums">' +
+      "<div><b>" + rows.length + "</b>words read from " + lines + " lines</div>" +
+      "<div><b>" + read.length + "</b>answers as listed</div>" +
+      "<div><b>" + cls.answers.length + "</b>answers with new forms</div></div>";
+    if (rows.length < lines) html += '<p class="warn">' + (lines - rows.length) + " line(s) had no Latin word the game could read.</p>";
+    if (cls.unknown.length) html += '<p class="muted">No other five-letter forms found for: ' + cls.unknown.map(esc).join("; ") +
+      '. That is normal for a long word (puella has none) or a name; for a short word, check the spelling.</p>';
+    if (cls.answers.length < 20) html += '<p class="warn">That is only enough for a few games. Longer lists, or lists with dictionary entries, make more.</p>';
+    if (read.length) html += "<p><b>As listed</b></p><p class=\"words\">" + sample(read) + "</p>";
+    if (more.length) html += "<p><b>New forms</b></p><p class=\"words\">" + sample(more) + "</p>";
+    html += '<p class="muted">Spelling: ' + (cls.uOnly ? "your list writes <code>uirgo</code>, so V and U count as one letter."
+      : "students type V and U as your list does (<code>virgō</code>).") + "</p>";
+    $("summary").innerHTML = html;
+    current = { text: text, title: title, cls: cls };
+    QuinqueList.encode(text).then(function (enc) {
+      setLink(base() + "?list=" + enc + (title ? "&title=" + encodeURIComponent(title) : ""));
+    });
+  }
+  function setLink(url) { current.link = url; $("link").value = url; $("play").href = url || "index.html"; }
+
+  var timer;
+  $("list").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(refresh, 250); });
+  $("title").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(refresh, 250); });
+  $("copy").onclick = function () {
+    if (!current.link) return;
+    var done = function () { $("status").textContent = "Copied."; };
+    try { navigator.clipboard.writeText(current.link).then(done, function () { $("link").select(); }); } catch (e) { $("link").select(); }
+  };
+  // For a teacher who hosts a copy of the game: the same kind of file the toolkit writes, for data/.
+  $("download").onclick = function () {
+    if (!current.cls) return;
+    var id = current.cls.id, text = "// Made with make.html from a word list.\nwindow.QUINQUE = window.QUINQUE || {};\nwindow.QUINQUE[" +
+      JSON.stringify(id) + "] = " + JSON.stringify(current.cls) + ";\n";
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+    a.download = id + ".js"; document.body.appendChild(a); a.click(); a.remove();
+    $("status").textContent = "Saved " + id + ".js. Put it in data/ and add a script line for it to index.html.";
+  };
+  if (!LEX) $("summary").innerHTML = '<p class="warn">The Latin dictionary (data/latin5.js) did not load, so only the forms written on your list can be answers.</p>';
+})();
+</script>
+</body>
+</html>
