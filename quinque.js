@@ -24,7 +24,7 @@
   // (virgō, domus): VIDEO against DOMUS turns V gray, not gold. Only the question "is this a
   // word?" folds them together (norm below), so UIDEO is still Latin -- it just scores as typed.
   // Our texts have no j (iuvenis), so the J key types I.
-  function letter(ch) { return ch.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function letter(ch) { return ch.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace("j", "i"); }  // cujus is played CUIUS: the J key types I
   function spelled(s) { return String(s).split("").map(letter).join(""); }
   function answerSpelling() {
     var a = game.answer, s = spelled(String(a.m || a.w).split(" / ")[0]);
@@ -163,7 +163,7 @@
   // Whitaker's meaning for each lemma Morpheus found. [{form, hw, g, ours}]
   function meaningOf(key) {
     var mine = klass().answers.filter(function (r) { return r.w === key; })[0];
-    if (mine) return [{ form: mine.m || key, hw: mine.hw.split(",")[0], g: mine.g, ours: true }];
+    if (mine) return [{ form: mine.m || key, hw: mine.hw.split(",")[0], g: mine.g, lab: mine.lab, ours: true }];
     var lx = lexicon(), hit = lx && lx.get(key);
     if (!hit) return [];
     return hit.lemmas.map(function (i) {
@@ -172,10 +172,12 @@
     });
   }
   function fold(s) { return String(s).split("").map(norm).join(""); }
-  // "rānae · rana: frog", but "terra: earth" -- the headword only where it differs from the form
+  // "rānae · rana: frog", but "terra: earth" -- the headword only where it differs from the form.
+  // One of our own forms says what the FORM means: "dabās: (you) were giving (dō)".
   function meaningLine(key) {
     var ms = meaningOf(key);
     if (!ms.length) return "";
+    if (ms[0].lab) return ms[0].form + ": " + ms[0].lab + " (" + ms[0].hw + ")";
     var same = ms.length === 1 && fold(ms[0].hw) === key;
     return ms[0].form + (same ? ": " + ms[0].g : " · " + ms.map(function (m) { return m.hw + (m.g ? ": " + m.g : ""); }).join("; "));
   }
@@ -395,10 +397,10 @@
     clearTimeout(toastTimer); $("toast").hidden = true; hideTip();
     $("reveal-title").innerHTML = ui(won ? "won_" + game.guesses.length : "lost");
     $("reveal-form").textContent = a.m || a.w;
-    $("reveal-hw").textContent = a.hw;
-    $("reveal-gloss").textContent = a.g;
+    // What THIS FORM means comes first (engine/form_meaning.py), then the word it is a form of.
+    $("reveal-gloss").textContent = a.lab || a.g;
+    $("reveal-hw").textContent = a.lab ? a.hw + " · " + a.g : a.hw;
     var extra = [];
-    if (a.lab) extra.push('<p class="lab">' + escapeHtml(a.lab) + "</p>");
     if (a.here) extra.push('<p class="here">' + ui("in_this_line") + " <em>" + escapeHtml(a.here) + "</em></p>");
     if (a.l) extra.push('<blockquote class="line">' + bold(a.l) + "<cite>" + escapeHtml(a.c) + "</cite></blockquote>");
     else if (a.c) extra.push('<p class="cite">' + ui("where_met") + " " + escapeHtml(a.c) + "</p>");
@@ -408,6 +410,7 @@
       extra.push('<div class="guesses"><p class="small"><b>' + ui("other_guesses") + "</b></p><ul>" + others.map(function (g) {
         var ms = meaningOf(g);
         if (!ms.length) return "<li><b>" + escapeHtml(g.toUpperCase()) + "</b> <span class=\"small\">" + ui("no_meaning") + "</span></li>";
+        if (ms[0].lab) return "<li><b>" + escapeHtml(ms[0].form) + "</b> " + escapeHtml(ms[0].lab) + " <i>(" + escapeHtml(ms[0].hw) + ")</i></li>";
         return "<li><b>" + escapeHtml(ms[0].form) + "</b> " + ms.map(function (m) {
           return (fold(m.hw) === g && ms.length === 1 ? "" : "<i>" + escapeHtml(m.hw) + "</i> ") + (m.g ? escapeHtml(m.g) : "");
         }).join("; ") + (acceptedSet().has(g) ? "" : ' <span class="new">' + ui("new_badge") + "</span>") + "</li>";
